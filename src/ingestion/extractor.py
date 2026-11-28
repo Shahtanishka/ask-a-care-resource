@@ -1,4 +1,5 @@
 import csv
+import json
 import re
 from collections import Counter
 
@@ -94,7 +95,6 @@ def extract_html_segments(file_path, source_id=None):
     if container is None:
         container = soup.find("main") or soup.find("article") or soup.body or soup
 
-            # A container holding far less text than the body is probably the wrong one.
     body_chars = len(soup.body.get_text(" ", strip=True)) if soup.body else 0
     if source_id not in CONTENT_SELECTORS and body_chars:
         if len(container.get_text(" ", strip=True)) < 0.5 * body_chars:
@@ -153,43 +153,9 @@ def judge(segments, path):
     return chars, "OK", ""
 
 
-def visible_text_length(path):
-    """Text left after removing only scripts/styles: roughly what a browser would show."""
-    html = path.read_text(encoding="utf-8", errors="replace")
-    soup = BeautifulSoup(html, "html.parser")
-    for element in soup(["script", "style", "noscript"]):
-        element.decompose()
-    return len(tidy(soup.get_text(" ", strip=True)))
-
-
-def diagnose_thin_html():
-    """For thin HTML sources, compare raw visible text with what we extracted."""
-    for source in load_sources():
-        path = raw_path(source)
-        if path.exists() and path.suffix == ".html":
-            extracted = sum(len(s["text"]) for s in extract_source(source))
-            if extracted < MIN_USEFUL_CHARS:
-                print(f"{source['id']:6} raw visible: {visible_text_length(path):>7}   extracted: {extracted:>6}")
-
-
-def container_check(source_id):
-    by_id = {s["id"]: s for s in load_sources()}
-    html = raw_path(by_id[source_id]).read_text(encoding="utf-8", errors="replace")
-    soup = BeautifulSoup(html, "html.parser")
-    for element in soup(NOISE_TAGS):
-        element.decompose()
-    main = soup.find("main") or soup.find("article")
-    body = soup.body
-    print(
-        source_id,
-        "| container:", main.name if main else None,
-        "| container chars:", len(tidy(main.get_text(" ", strip=True))) if main else 0,
-        "| body chars:", len(tidy(body.get_text(" ", strip=True))) if body else 0,
-    )
-
-
 if __name__ == "__main__":
     results = []
+    extracted_data = []
 
     for source in load_sources():
         path = raw_path(source)
@@ -218,6 +184,16 @@ if __name__ == "__main__":
                 "note": note
             })
 
+            for segment in segments:
+                extracted_data.append({
+                    "source_id": source["id"],
+                    "title": source["title"],
+                    "url": source["url"],
+                    "section": segment["section"],
+                    "page": segment["page"],
+                    "text": segment["text"]
+                })
+
         except Exception as error:
             results.append({
                 "id": source["id"],
@@ -228,16 +204,27 @@ if __name__ == "__main__":
                 "note": str(error)
             })
 
+    processed_dir = PROJECT_ROOT / "data" / "processed"
+    processed_dir.mkdir(parents=True, exist_ok=True)
+
+    extracted_path = processed_dir / "extracted.jsonl"
+
+    with open(extracted_path, "w", encoding="utf-8") as file:
+        for item in extracted_data:
+            file.write(json.dumps(item, ensure_ascii=False) + "\n")
+
     report_path = PROJECT_ROOT / "data" / "extraction_report.csv"
 
-    fieldnames = ["id", "kind", "segments", "chars", "status", "note"]
-
     with open(report_path, "w", encoding="utf-8", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=fieldnames)
+        writer = csv.DictWriter(
+            file,
+            fieldnames=["id", "kind", "segments", "chars", "status", "note"]
+        )
         writer.writeheader()
         writer.writerows(results)
 
-    print("Extraction report:", report_path)
+    print("Extracted text saved:", extracted_path)
+    print("Extraction report saved:", report_path)
     print("\nSTATUS SUMMARY:")
 
     for status in ["OK", "REVIEWED_OK", "EMPTY", "MISSING", "ERROR"]:
@@ -245,3 +232,4 @@ if __name__ == "__main__":
         print(f"{status}: {count}")
 
     print(f"\nTotal sources: {len(results)}")
+    print(f"Total extracted segments: {len(extracted_data)}")
