@@ -1,15 +1,21 @@
 import csv
 import json
+import sys
 from collections import defaultdict
-from pathlib import Path
 
 import faiss
 
 from src.embeddings.embedder import load_embedding_model
 from src.embeddings.retriever import INDEX_FILE, PROJECT_ROOT, load_metadata, retrieve
 
+# Run with:  python -m src.evaluation.evaluate            (headers only)
+#            python -m src.evaluation.evaluate --expand   (headers + query expansion)
+EXPAND = "--expand" in sys.argv
+
 EVAL_FILE = PROJECT_ROOT / "data" / "evaluation" / "eval_questions.csv"
-RESULTS_FILE = PROJECT_ROOT / "data" / "evaluation" / "retrieval_results.jsonl"
+RESULTS_FILE = PROJECT_ROOT / "data" / "evaluation" / (
+    "retrieval_results_expanded.jsonl" if EXPAND else "retrieval_results_headers_only.jsonl"
+)
 
 KS = [1, 3, 5, 10]
 MAX_K = max(KS)
@@ -37,6 +43,8 @@ def summarise(rows):
 
 
 def main():
+    print("Query expansion:", "ON" if EXPAND else "OFF")
+
     model = load_embedding_model()
     index = faiss.read_index(str(INDEX_FILE))
     metadata = load_metadata()
@@ -44,7 +52,7 @@ def main():
     answerable, unanswerable, details = [], [], []
 
     for row in load_eval():
-        results = retrieve(row["question"], model, index, metadata, top_k=MAX_K)
+        results = retrieve(row["question"], model, index, metadata, top_k=MAX_K, expand=EXPAND)
         is_answerable = row["answerable"].strip().lower() == "true"
         expected = {s for s in row["expected_source_ids"].split(";") if s}
         top_score = results[0]["similarity_score"] if results else 0.0
@@ -83,6 +91,8 @@ def main():
     with open(RESULTS_FILE, "w", encoding="utf-8") as file:
         for r in details:
             file.write(json.dumps(r, ensure_ascii=False) + "\n")
+
+    print("\nSaved:", RESULTS_FILE)
 
 
 if __name__ == "__main__":

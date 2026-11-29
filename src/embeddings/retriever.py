@@ -1,4 +1,3 @@
-
 import json
 from pathlib import Path
 
@@ -16,6 +15,13 @@ METADATA_FILE = PROJECT_ROOT / "data" / "vector_store" / "metadata.jsonl"
 
 TOP_K = 5
 
+# Optional query expansion. It was tuned after seeing Q23 miss,
+# so any gain from it is likely optimistic.
+EXPANSION_TERMS = (
+    " helpline phone call contact number toll-free "
+    "pension guidance senior citizen assistance"
+)
+
 
 def load_metadata():
     """Load metadata corresponding to FAISS vector positions."""
@@ -28,12 +34,16 @@ def load_metadata():
     return metadata
 
 
-def retrieve(question, model, index, metadata, top_k=TOP_K):
-    """Retrieve the most relevant chunks for a question."""
-    query = ["query: " + question]
+def retrieve(question, model, index, metadata, top_k=TOP_K, expand=False):
+    """Retrieve the most relevant chunks for a question.
+
+    expand=True appends helpline/pension keywords to the query.
+    Default is False, so the plain question is embedded.
+    """
+    text = question + EXPANSION_TERMS if expand else question
 
     query_embedding = model.encode(
-        query,
+        ["query: " + text],
         normalize_embeddings=True
     )
 

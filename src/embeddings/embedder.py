@@ -10,10 +10,15 @@ def load_embedding_model():
     return SentenceTransformer(MODEL_NAME)
 
 
+
+
 def generate_embeddings(chunks, model):
     """Convert document chunks into dense vector embeddings."""
     texts = [
-        "passage: " + chunk["text"]
+        "passage: "
+        + "Title: " + (chunk.get("title") or "Unknown") + ". "
+        + "Section: " + (chunk.get("section") or "General") + ". "
+        + chunk["text"]
         for chunk in chunks
     ]
 
