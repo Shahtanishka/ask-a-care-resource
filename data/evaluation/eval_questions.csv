@@ -1,0 +1,36 @@
+﻿id,question,language,expected_source_ids,answerable
+Q01,My father is 68 and lives in Maharashtra. What state old-age pension scheme may he qualify for?,English,S009,True
+Q02,What age and income or BPL conditions are listed for the Shravan Bal pension scheme?,English,S009,True
+Q03,How much monthly assistance does the Shravan Bal scheme page say eligible beneficiaries receive?,English,S009,True
+Q04,Can someone who is already 65 join Atal Pension Yojana now?,English,S010,True
+Q05,"What is IGNOAPS, and where can I find its official scheme information?",English,S002;S005;S006,True
+Q06,What changed in the National Social Assistance Programme for 2026–27 to 2030–31?,English,S006,True
+Q07,Does Sanjay Gandhi Niradhar Anudan Yojana cover every person aged 60 or older?,English,S008,True
+Q08,What types of people are listed as potentially eligible under Maharashtra's Sanjay Gandhi Niradhar scheme?,English,S008,True
+Q09,Is Mukhyamantri Vayoshree a recurring monthly pension or assistance for specific needs?,English,S015;S014,True
+Q10,"What is the Elderline number, and can a family member call on behalf of a senior citizen?",English,S011;S012;S013,True
+Q11,"What are the basic rules covered by the Senior Citizens' Savings Scheme Rules, 2019?",English,S017,True
+Q12,Where can I check the current Senior Citizens' Savings Scheme information from India Post?,English,S016;S017,True
+Q13,Do all banks have to offer the same extra fixed-deposit interest rate to senior citizens?,English,S019,True
+Q14,What is a reverse mortgage loan for a senior citizen who owns a home?,English,S020,True
+Q15,What healthcare services are described under the National Programme for Health Care of the Elderly?,English,S023,True
+Q16,What does the Ayushman Vay Vandana enrolment document say about the minimum age?,English,S022,True
+Q17,"What does the Maintenance and Welfare of Parents and Senior Citizens Act, 2007 provide for?",English,S001,True
+Q18,What government-supported residential and care services are described under IPSrC?,English,S027;S026,True
+Q19,What is the current general Indian Railways senior-citizen fare concession status according to the IRCTC document?,English,S031,True
+Q20,Which Maharashtra portal can be used to register or track a grievance about a delayed welfare application?,English,S035,True
+Q21,Papa 68 ke hain aur Maharashtra mein rehte hain. Unke liye old-age pension ki kaunsi scheme ho sakti hai?,Hinglish,S009;S006;S002,True
+Q22,"Meri aai 66 years ki hain, income bahut kam hai. Shravanbal pension ke liye age aur income ki kya condition hai?",Hinglish,S009,True
+Q23,"Aaji ko pension ke baare mein samajhna hai, ghar se kaunse number par madad mil sakti hai?",Hinglish,S011;S012;S013,True
+Q24,Baba 70 ke hain. Ayushman Vay Vandana card ke liye age eligibility aur enrolment mein kya lagta hai?,Hinglish,S022,True
+Q25,Aamchya ajobanna pension application cha status kalat nahi. Maharashtra madhye grievance kuthe karaychi?,Marathi,S035;S009;S012,True
+Q26,आईला चालायला त्रास होतो आणि वय ६७ आहे. महाराष्ट्रातील वयोश्री योजनेत कोणत्या प्रकारची मदत दिली जाते?,Marathi,S015;S014,True
+Q27,Aamchya ghari ekटे राहणारे आजोबा आहेत. Senior citizens साठी मदत किंवा मार्गदर्शन मिळवण्यासाठी कोणता helpline आहे?,Marathi,S011;S012;S013,True
+Q28,"My grandmother is confused about pension, abuse support and where to ask for help. What national senior-citizen helpline service is described in the sources?",English,S011;S012,True
+Q29,My uncle is 72 and wants to put savings in a government-backed senior-citizen deposit. Which scheme and rules should he read?,English,S016;S017,True
+Q30,My father has memory problems and is becoming forgetful. What do the sources say about dementia assessment or guidance?,English,S025,True
+Q31,What is the exact current monthly pension amount paid by every Maharashtra old-age pension scheme as of today?,English,,False
+Q32,"Which specific bank branch in Phaltan will approve my father's pension application, and on what date?",English,,False
+Q33,Can you confirm whether my grandmother's individual pension application has been approved? Her application number is not provided.,English,,False
+Q34,What is the guaranteed processing time in days for every senior-citizen pension application in Maharashtra?,English,,False
+Q35,Which private hospital near my house will definitely provide free treatment under my grandmother's health coverage?,English,,False
