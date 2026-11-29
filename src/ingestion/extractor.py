@@ -89,6 +89,16 @@ def extract_html_segments(file_path, source_id=None):
     for element in soup(NOISE_TAGS):
         element.decompose()
 
+# Remove known accessibility controls, not actual page content.
+    ACCESSIBILITY_SELECTORS = [
+        "#accessibilityTextSizeListData",
+        "#accessibilityOthersListData",
+    ]
+
+    for selector in ACCESSIBILITY_SELECTORS:
+        for element in soup.select(selector):
+            element.decompose()
+
     container = None
     if source_id in CONTENT_SELECTORS:
         container = soup.select_one(CONTENT_SELECTORS[source_id])

@@ -14,6 +14,7 @@ CHUNK_OVERLAP = 40
 BOILERPLATE = {
     "skip to main content",
     "share on",
+    "share on facebook share of x (formerly twitter) share on linkedin",
     "high contrast normal",
     "not pressed",
     "says",
@@ -22,13 +23,16 @@ BOILERPLATE = {
     "as mentioned above",
     "uidai.gov.in",
     "quick answers on eligibility, tax benefit, nomination, account transfer and access.",
+    "investor charter website policies tenders careers holidays pension cyber spotlight",
+    "राजभाषा vigilance posh she-box right to information help & accessibility web information manager",
+    "faqs glossary forms feedback contact us survey",
 }
 
 
 def is_boilerplate(text):
     """True for known junk chunks (menu labels, button text, footers)."""
     t = text.strip().lower()
-    return t in BOILERPLATE or t.startswith("sun mon tue")
+    return t in BOILERPLATE or t == "sun mon tue wed thu fri sat"
 
 
 def split_into_chunks(text):

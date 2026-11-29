@@ -1,0 +1,30 @@
+id,kind,segments,chars,status,note
+S001,pdf,12,28521,OK,
+S002,html,1,13342,OK,
+S003,pdf,11,48648,OK,
+S005,html,1,1648,OK,
+S006,html,1,2828,OK,
+S008,html,5,1197,REVIEWED_OK,Short source; manually checked and useful
+S009,html,5,573,REVIEWED_OK,Short source; manually checked and useful
+S010,html,10,2998,OK,
+S011,pdf,5,5880,OK,
+S012,html,9,1348,REVIEWED_OK,Short source; manually checked and useful
+S013,html,10,1714,OK,
+S014,pdf,9,15282,OK,
+S015,html,5,883,REVIEWED_OK,Short source; manually checked and useful
+S016,html,18,2312,OK,
+S017,pdf,4,10707,OK,
+S018,html,1,25264,OK,
+S019,html,38,46851,OK,
+S020,html,1,30528,OK,
+S021,html,1,29165,OK,
+S022,pdf,16,21967,OK,
+S023,html,6,3861,OK,
+S025,pdf,95,151101,OK,
+S026,html,10,6911,OK,
+S027,html,10,191560,OK,
+S029,pdf,15,27331,OK,
+S030,html,8,958,REVIEWED_OK,Short source; manually checked and useful
+S031,pdf,1,583,REVIEWED_OK,Short source; manually checked and useful
+S033,pdf,22,51988,OK,
+S035,html,8,1698,OK,
