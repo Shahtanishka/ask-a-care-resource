@@ -16,9 +16,23 @@ The project focuses not only on building a working RAG application, but also on 
 - Generates answers using Ollama locally (`gemma3:4b`).
 - Provides citations linked to the original source documents.
 - Checks whether cited chunk IDs were present in the retrieved context.
-- Refuses questions that cannot be answered from the available sources.
+- Attempts to refuse questions that cannot be answered from the available sources.
+- Maintains chat history within the active Streamlit session.
+- Allows users to clear the current conversation.
 - Includes a Streamlit interface and a terminal interface.
 - Includes retrieval evaluation, answer-generation evaluation, and a chunk-size experiment.
+
+## Streamlit interface
+
+The application provides a chat-style interface built with Streamlit.
+
+- Uses `st.chat_input` for entering questions.
+- Displays previous questions and answers in conversation order.
+- Maintains conversation history using `st.session_state`.
+- Retains citations, source links, and performance metrics for previous answers.
+- Provides a Clear conversation button to reset the current chat.
+
+Chat history is maintained only within the active Streamlit session. It is not stored permanently in a database or file, so conversations are not intended to persist across separate sessions.
 
 ## Technology stack
 
@@ -113,7 +127,7 @@ The FAISS index and metadata are included in the repository, so you do not need 
 5. **Retrieval:** FAISS retrieves the five most relevant chunks for a question.
 6. **Answer generation:** The retrieved passages are provided to the local Gemma model. The model is instructed to answer only from these passages.
 7. **Citation validation:** The application checks whether cited chunk IDs occur in the retrieved context.
-8. **Response:** The answer is displayed with source citations, or the required refusal phrase when appropriate.
+8. **Response:** The answer is displayed with source citations, or the required refusal phrase when appropriate. The Streamlit interface retains the conversation in session state so previous questions and answers remain visible during the active session.
 
 ## Design choices
 
@@ -234,7 +248,7 @@ Because some source documents are large, retrieval was evaluated at source level
 - **False refusal:** An answerable question receives a refusal.
 - **Citation validity:** Cited chunk IDs are checked against the retrieved context.
 - **Expected-source citation:** Checks whether an answer cites at least one expected source.
-- **Faithfulness:** Generated claims are manually compared with the retrieved passages.
+- **Faithfulness:** A claim-level manual review is used to inspect whether cited passages support generated claims. No aggregate faithfulness score is reported.
 - **Latency:** Retrieval and generation time are measured separately.
 
 Citation ID validity is not the same as semantic citation correctness. A citation can refer to a retrieved chunk without actually supporting the claim.
@@ -329,7 +343,7 @@ The evaluation highlighted the following cases for further investigation:
 
 | Question | Observed issue | Improvement area |
 |---|---|---|
-| Q04 | The answer discussed a different pension scheme instead of addressing the Atal Pension Yojana question. | Improve question relevance and scheme identification during generation. |
+| Q04 | The answer included unrelated Shravan Bal information before explaining the APY joining age limit. | Improve answer relevance and prevent unrelated scheme information from being included. |
 | Q23 | A Hinglish pension-guidance question returned an incorrect helpline number because the expected Elderline passages were not retrieved in the top five. | Improve Hinglish retrieval for Elderline 14567. |
 | Q31 | The answer did not adequately refuse a question asking for exact current pension amounts across all Maharashtra schemes. | Enforce refusal when the question asks for unsupported comprehensive current figures. |
 | Q34 | A grievance-response timeline was presented as a guaranteed pension application processing time. | Distinguish grievance timelines from pension approval timelines. |
@@ -391,3 +405,7 @@ python -m src.embeddings.indexer
 ```
 
 Evaluation results are written under `data/evaluation/`.
+
+## Time taken
+
+Approximately 14-15 hours, including data collection, preprocessing, RAG pipeline development, evaluation, debugging, documentation, and Streamlit UI development.
