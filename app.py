@@ -1,9 +1,16 @@
 import re
+import time
 from urllib.parse import urlparse
 
 import streamlit as st
 
-from src.answering.answer import GEMINI_MODEL, answer_question, load_resources
+from src.answering.answer import (
+    build_context,
+    check_answer,
+    load_resources,
+    stream_llm,
+)
+from src.embeddings.retriever import retrieve
 
 CITATION_GROUP = re.compile(r"\[(S\d{3}-\d{3}(?:\s*,\s*S\d{3}-\d{3})*)\]")
 CHUNK_ID = re.compile(r"S\d{3}-\d{3}")
@@ -19,10 +26,7 @@ def get_resources():
 
 
 def link_citations(answer, by_id):
-    """Replace [S009-000] tags with numbered links to the source page.
-
-    Returns the new text and an ordered list of (number, chunk) for the Sources list.
-    """
+    """Replace chunk citations with numbered links to the source page."""
     numbers = {}  # source_id -> number
     sources = []  # (number, chunk)
 
@@ -48,8 +52,8 @@ resources = get_resources()
 
 st.title("Ask-a-Care-Resource")
 st.caption(
-    "Answers about senior-citizen schemes and services in India, using only 29 "
-    "public government sources. Ask in English, Hinglish or Marathi."
+    "Answers about senior-citizen schemes and services in India, using only "
+    "29 public government sources. Ask in English, Hinglish or Marathi."
 )
 
 question = st.text_area(
@@ -58,35 +62,74 @@ question = st.text_area(
     height=90,
 )
 
+
+def show_performance(retrieval_seconds, generation_seconds, total_seconds, first_token_seconds=None):
+    st.markdown("### Performance")
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Retrieval", f"{retrieval_seconds:.2f}s")
+    col2.metric("Answer generation", f"{generation_seconds:.2f}s")
+    col3.metric("Total latency", f"{total_seconds:.2f}s")
+    if first_token_seconds is not None:
+        st.caption(f"Time to first token: {first_token_seconds:.2f}s")
+
+
 if st.button("Ask", type="primary") and question.strip():
-    with st.spinner("Searching sources and writing an answer..."):
-        result = answer_question(question.strip(), resources)
+    q = question.strip()
+    start = time.perf_counter()
 
-    if result["error"]:
-        st.error(f"Could not generate an answer: {result['error']}")
+    with st.spinner("Searching the sources..."):
+        chunks = retrieve(q, resources["model"], resources["index"], resources["metadata"])
+    retrieval_seconds = time.perf_counter() - start
+    retrieved_ids = [c["chunk_id"] for c in chunks]
+
+    if not chunks:
+        st.info("I don't know from these sources.")
+        show_performance(retrieval_seconds, 0.0, time.perf_counter() - start)
     else:
-        if result["refused"]:
-            st.info(result["answer"])
-        else:
-            text, sources = link_citations(result["answer"], resources["by_id"])
-            st.markdown(text)
+        placeholder = st.empty()
+        answer = ""
+        first_token_seconds = None
+        failed = False
+        generation_start = time.perf_counter()
 
-            if sources:
-                st.subheader("Sources")
-                for number, chunk in sources:
-                    site = urlparse(chunk["url"]).netloc
-                    st.markdown(f"{number}. **{chunk['title']}** — [{site}]({chunk['url']})")
+        try:
+            for piece in stream_llm(resources["client"], q, build_context(chunks)):
+                if first_token_seconds is None:
+                    first_token_seconds = time.perf_counter() - generation_start
+                answer += piece
+                placeholder.markdown(answer)
+        except Exception as exc:
+            failed = True
+            placeholder.empty()
+            st.error(f"Could not generate an answer: {exc}")
 
-            if not result["citations_ok"]:
-                st.warning(
-                    "This answer has missing or invalid citations. Please check it "
-                    "against the sources before relying on it."
-                )
+        if not failed:
+            checks = check_answer(answer, retrieved_ids)
 
-        st.caption(
-            f"Model: {GEMINI_MODEL} | total {result['total_seconds']}s "
-            f"(retrieval {result['retrieval_seconds']}s, LLM {result['llm_seconds']}s)"
-        )
+            if checks["refused"]:
+                placeholder.info(answer)
+            else:
+                linked, sources = link_citations(answer, resources["by_id"])
+                placeholder.markdown(linked)
+
+                if sources:
+                    st.subheader("Sources")
+                    for number, chunk in sources:
+                        site = urlparse(chunk["url"]).netloc
+                        st.markdown(f"{number}. **{chunk['title']}** — [{site}]({chunk['url']})")
+
+                if not checks["citations_ok"]:
+                    st.warning(
+                        "This answer has missing or invalid citations. "
+                        "Please check it against the sources before relying on it."
+                    )
+
+            show_performance(
+                retrieval_seconds,
+                time.perf_counter() - generation_start,
+                time.perf_counter() - start,
+                first_token_seconds,
+            )
 
 st.divider()
 st.caption(

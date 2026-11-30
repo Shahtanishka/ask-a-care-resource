@@ -1,14 +1,12 @@
 import csv
 import json
-import time
 from collections import defaultdict
 
-from src.answering.answer import REFUSAL, answer_question, load_resources
+from src.answering.answer import ACTIVE_MODEL, REFUSAL, answer_question, load_resources
 from src.embeddings.retriever import PROJECT_ROOT
 
 EVAL_FILE = PROJECT_ROOT / "data" / "evaluation" / "eval_questions.csv"
 OUT_FILE = PROJECT_ROOT / "data" / "evaluation" / "answers.jsonl"
-PAUSE_SECONDS = 5  # stay inside free-tier rate limits
 
 
 def source_of(chunk_id):
@@ -24,9 +22,17 @@ def rate(count, total):
     return f"{count}/{total} = {count / total:.2f}" if total else "n/a"
 
 
+def save(records):
+    with open(OUT_FILE, "w", encoding="utf-8") as file:
+        for r in records:
+            file.write(json.dumps(r, ensure_ascii=False) + "\n")
+
+
 def main():
-    resources = load_resources()
     rows = load_eval()
+    print(f"Model: {ACTIVE_MODEL} | {len(rows)} questions")
+
+    resources = load_resources()
     records = []
 
     for i, row in enumerate(rows, start=1):
@@ -39,6 +45,7 @@ def main():
 
         record = {
             "id": row["id"],
+            "model": ACTIVE_MODEL,
             "language": row["language"],
             "style": row.get("style", ""),
             "answerable": answerable,
@@ -55,31 +62,26 @@ def main():
             "total_seconds": result["total_seconds"],
         }
         records.append(record)
+        save(records)  # save after every question so a crash doesn't lose the run
         print(f"[{i}/{len(rows)}] {row['id']} strict={record['refused_strict']} "
               f"lenient={record['refused_lenient']} cited_ok={record['citations_ok']} "
               f"{record['total_seconds']}s"
               + (f" ERROR: {record['error'][:80]}" if record["error"] else ""))
-
-        # Save after every question so a crash doesn't lose the run.
-        with open(OUT_FILE, "w", encoding="utf-8") as file:
-            for r in records:
-                file.write(json.dumps(r, ensure_ascii=False) + "\n")
-
-        time.sleep(PAUSE_SECONDS)
 
     ok = [r for r in records if not r["error"]]
     ans = [r for r in ok if r["answerable"]]
     unans = [r for r in ok if not r["answerable"]]
     answered = [r for r in ans if not r["refused_lenient"]]
 
-    print("\nERRORS (excluded from scores):", [r["id"] for r in records if r["error"]])
+    print(f"\nCOMPLETED: {len(ok)}/{len(rows)} questions | model: {ACTIVE_MODEL}")
+    print("ERRORS (excluded from scores):", [r["id"] for r in records if r["error"]])
 
     print("\nREFUSAL ON UNANSWERABLE")
     print("strict (exact phrase only):  ", rate(sum(r["refused_strict"] for r in unans), len(unans)))
     print("lenient (phrase anywhere):   ", rate(sum(r["refused_lenient"] for r in unans), len(unans)))
 
-    print("\nFALSE REFUSALS ON ANSWERABLE (lenient)")
     false_ref = [r for r in ans if r["refused_lenient"]]
+    print("\nFALSE REFUSALS ON ANSWERABLE (lenient)")
     print("false refusals:              ", rate(len(false_ref), len(ans)))
     print("  of which retrieval missed top-5:",
           rate(sum(1 for r in false_ref if not r["retrieval_hit_at_5"]), len(false_ref)))
